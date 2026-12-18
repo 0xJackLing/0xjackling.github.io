@@ -143,3 +143,160 @@ footer small {
 	display: block;
 	text-align: right;
 }
+
+/* Homepage reading layout */
+body.home {
+	font-family: Asap, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+	line-height: 1.55;
+	color: #1f2430;
+	background: #fff;
+}
+
+body.home #wrapper {
+	max-width: 760px;
+	padding-bottom: 2.75rem;
+}
+
+body.home #intro {
+	margin-top: 1.4rem;
+	margin-bottom: 1.7rem;
+	padding-bottom: 1.05rem;
+}
+
+body.home #intro #name {
+	font-size: 1.7rem;
+	letter-spacing: -0.015em;
+}
+
+body.home #intro .intro-text {
+	margin-top: 0.55rem;
+	margin-bottom: 0.55rem;
+	font-size: 1.02rem;
+	line-height: 1.65;
+	color: #374151;
+}
+
+body.home #intro .intro-meta {
+	font-size: 0.98rem;
+	color: #374151;
+}
+
+body.home #content > div {
+	margin-bottom: 2.1rem;
+}
+
+body.home #content h2 {
+	padding: 0 0 0.4rem;
+	margin-bottom: 0.35rem;
+	border-bottom: 1px solid #e6e8ee;
+	border-radius: 0;
+	background: transparent;
+	font-size: 0.92rem;
+	font-weight: 650;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+}
+
+body.home #content ul.entries {
+	list-style: none;
+	padding-left: 0;
+	margin: 0;
+}
+
+body.home #content ul.entries > li {
+	margin: 0;
+	padding: 0.9rem 0;
+	border-bottom: 1px solid #f1f3f6;
+}
+
+body.home #content ul.entries > li:last-child {
+	border-bottom: 0;
+	padding-bottom: 0.15rem;
+}
+
+body.home .title {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	column-gap: 1.25rem;
+	align-items: baseline;
+}
+
+body.home .left {
+	font-size: 1.05rem;
+	line-height: 1.35;
+	text-wrap: pretty;
+}
+
+body.home .right {
+	font-size: 0.9rem;
+	line-height: 1.35;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+	color: #6b7280;
+}
+
+body.home .entries p {
+	margin: 0;
+}
+
+body.home .entries .work {
+	font-size: 1.05rem;
+	font-weight: 600;
+	line-height: 1.35;
+	text-wrap: pretty;
+}
+
+body.home .entries .byline,
+body.home .entries .role {
+	margin-top: 0.18rem;
+	font-size: 0.96rem;
+	line-height: 1.5;
+	color: #374151;
+}
+
+body.home .entries .venue,
+body.home .entries .note {
+	margin-top: 0.12rem;
+	font-size: 0.92rem;
+	line-height: 1.45;
+	color: #6b7280;
+}
+
+body.home .me {
+	font-weight: 650;
+	color: #142249;
+}
+
+body.home .award {
+	display: inline-block;
+	margin-top: 0.4rem;
+	padding: 0.08rem 0.5rem;
+	border-radius: 999px;
+	background: #f3f5f8;
+	color: #142249;
+	font-size: 0.82rem;
+	font-weight: 650;
+	letter-spacing: 0.01em;
+	line-height: 1.5;
+}
+
+@media (max-width: 560px) {
+	body.home #wrapper {
+		padding-left: 1.05rem;
+		padding-right: 1.05rem;
+	}
+
+	body.home #intro #name {
+		font-size: 1.42rem;
+	}
+
+	body.home .title {
+		grid-template-columns: 1fr;
+		row-gap: 0.1rem;
+	}
+
+	body.home .right {
+		text-align: left;
+		white-space: normal;
+	}
+}
