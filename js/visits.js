@@ -49,13 +49,8 @@
         return out;
     }
 
-    function userWord(n) {
-        return n === 1 ? "active user" : "active users";
-    }
-
-    function monthLabel(iso) {
-        var match = /^(\d{4})-(\d{2})/.exec(iso || "");
-        return match ? match[1] + "." + match[2] : "";
+    function visitorWord(n) {
+        return n === 1 ? "visitor" : "visitors";
     }
 
     function mapCode(code) {
@@ -140,7 +135,7 @@
 
     function showTooltip(code, count, event) {
         var tip = ensureTooltip();
-        var detail = count ? count.toLocaleString("en-US") + " " + userWord(count) : "No active users";
+        var detail = count ? count.toLocaleString("en-US") + " " + visitorWord(count) : "No visitors";
         tip.textContent = "";
         var title = document.createElement("div");
         var body = document.createElement("div");
@@ -160,7 +155,7 @@
         var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         svg.setAttribute("viewBox", "0 0 " + MAP_W + " " + MAP_H);
         svg.setAttribute("role", "img");
-        svg.setAttribute("aria-label", "Active users by country");
+        svg.setAttribute("aria-label", "Visitors by country");
         mapDoc.features.forEach(function (feature) {
             var props = feature.properties || {};
             var code = props.iso_a2 && props.iso_a2 !== "-99" ? props.iso_a2 : "";
@@ -189,15 +184,7 @@
         var strong = document.createElement("strong");
         strong.textContent = stats.total.toLocaleString("en-US");
         totalEl.appendChild(strong);
-        totalEl.appendChild(document.createTextNode(" " + userWord(stats.total)));
-        var start = monthLabel(stats.start);
-        var end = monthLabel(stats.end);
-        if (start && end) {
-            var range = document.createElement("span");
-            range.className = "visit-range";
-            range.textContent = " · " + start + " – " + end;
-            totalEl.appendChild(range);
-        }
+        totalEl.appendChild(document.createTextNode(" " + visitorWord(stats.total)));
         if (!mapDoc) return;
         drawMap(stats);
     }
