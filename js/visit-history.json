@@ -2,6 +2,9 @@
   "metric": "activeUsers",
   "start": "2023-05-01",
   "end": "2026-12-19",
+  "path": "/",
+  "users": 255,
+  "views": 516,
   "countries": {
     "US": 115,
     "CN": 97,

@@ -1,10 +1,15 @@
 (function () {
     var HISTORY = "js/visit-history.json";
     var MAP = "js/world-map.json";
+    var LIVE = "https://mantledb.sh/v2/0xjackling-homepage/live";
+    var INC = "https://mantledb.sh/v2/increment/0xjackling-homepage/live";
+    var GEO = "https://api.country.is/";
+    var VISITOR_KEY = "homepage-visitor-counted";
+    var LIVE_HOST = "0xjackling.github.io";
     var MAP_W = 1000;
-    var MAP_H = 500;
+    var MAP_H = 414;
     var LAT_MAX = 84;
-    var LAT_MIN = -90;
+    var LAT_MIN = -60;
     var COLOR_MAX = "#142249";
     var COLOR_MIN = "#c5d0e0";
     var COLOR_NONE = "#e6eaf0";
@@ -32,25 +37,65 @@
         return code || "";
     }
 
-    function clean(doc) {
-        var out = { total: 0, countries: [], start: "", end: "" };
+    function whole(value) {
+        var n = Number(value);
+        return isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    }
+
+    function cleanHistory(doc) {
+        var out = { users: 0, views: 0, countries: {} };
         if (!doc || typeof doc !== "object") return out;
-        out.start = typeof doc.start === "string" ? doc.start : "";
-        out.end = typeof doc.end === "string" ? doc.end : "";
         var countries = doc.countries && typeof doc.countries === "object" ? doc.countries : {};
+        var countryTotal = 0;
         Object.keys(countries).forEach(function (key) {
             if (!/^[A-Z]{2}$/.test(key)) return;
-            var n = Number(countries[key]);
-            if (!isFinite(n) || n <= 0) return;
-            var count = Math.floor(n);
-            out.countries.push({ code: key, count: count });
-            out.total += count;
+            var count = whole(countries[key]);
+            if (!count) return;
+            out.countries[key] = count;
+            countryTotal += count;
+        });
+        out.users = whole(doc.users) || countryTotal;
+        out.views = whole(doc.views);
+        return out;
+    }
+
+    function cleanLive(doc) {
+        var out = { users: 0, views: 0, countries: {} };
+        if (!doc || typeof doc !== "object") return out;
+        out.users = whole(doc.users);
+        out.views = whole(doc.views);
+        Object.keys(doc).forEach(function (key) {
+            if (!/^[A-Z]{2}$/.test(key)) return;
+            var count = whole(doc[key]);
+            if (count) out.countries[key] = count;
         });
         return out;
     }
 
+    function merge(history, live) {
+        var countries = {};
+        Object.keys(history.countries).forEach(function (key) {
+            countries[key] = history.countries[key];
+        });
+        Object.keys(live.countries).forEach(function (key) {
+            countries[key] = (countries[key] || 0) + live.countries[key];
+        });
+        var rows = Object.keys(countries).map(function (key) {
+            return { code: key, count: countries[key] };
+        });
+        return {
+            users: history.users + live.users,
+            views: history.views + live.views,
+            countries: rows
+        };
+    }
+
     function visitorWord(n) {
         return n === 1 ? "visitor" : "visitors";
+    }
+
+    function viewWord(n) {
+        return n === 1 ? "page view" : "page views";
     }
 
     function mapCode(code) {
@@ -159,6 +204,7 @@
         mapDoc.features.forEach(function (feature) {
             var props = feature.properties || {};
             var code = props.iso_a2 && props.iso_a2 !== "-99" ? props.iso_a2 : "";
+            if (code === "AQ") return;
             var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
             var count = code ? (painted.values[code] || 0) : 0;
             path.setAttribute("d", geometryPath(feature.geometry));
@@ -182,9 +228,16 @@
     function render(stats) {
         totalEl.textContent = "";
         var strong = document.createElement("strong");
-        strong.textContent = stats.total.toLocaleString("en-US");
+        strong.textContent = stats.users.toLocaleString("en-US");
         totalEl.appendChild(strong);
-        totalEl.appendChild(document.createTextNode(" " + visitorWord(stats.total)));
+        totalEl.appendChild(document.createTextNode(" " + visitorWord(stats.users)));
+        if (stats.views) {
+            totalEl.appendChild(document.createTextNode(" · "));
+            var views = document.createElement("strong");
+            views.textContent = stats.views.toLocaleString("en-US");
+            totalEl.appendChild(views);
+            totalEl.appendChild(document.createTextNode(" " + viewWord(stats.views)));
+        }
         if (!mapDoc) return;
         drawMap(stats);
     }
@@ -196,13 +249,127 @@
         });
     }
 
+    function readLiveResponse() {
+        return fetch(LIVE, { cache: "no-store" }).then(function (res) {
+            if (res.status === 404) return { missing: true, doc: null };
+            if (!res.ok) throw new Error("live read failed");
+            return res.json().then(function (doc) {
+                return { missing: false, doc: doc };
+            });
+        });
+    }
+
+    function readLive() {
+        return readLiveResponse().then(function (state) {
+            return state.doc;
+        }).catch(function () {
+            return null;
+        });
+    }
+
+    function writeJson(url, method, body) {
+        return fetch(url, {
+            method: method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        }).then(function (res) {
+            if (!res.ok) throw new Error("write failed");
+            return res.json();
+        });
+    }
+
+    function ensureDoc() {
+        return readLiveResponse().then(function (state) {
+            if (!state.missing) return state.doc;
+            return writeJson(LIVE, "POST", { users: 0, views: 0 }).then(function () {
+                return readLiveResponse();
+            }).then(function (created) {
+                return created.doc;
+            });
+        });
+    }
+
+    function bump(key) {
+        return fetch(INC, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key: key, by: 1 })
+        }).then(function (res) {
+            if (res.ok) return res.json();
+            return ensureDoc().then(function (doc) {
+                var current = doc && typeof doc === "object" ? Number(doc[key]) : NaN;
+                var ready = isFinite(current) ? Promise.resolve() : writeJson(LIVE, "PATCH", (function () {
+                    var patch = {};
+                    patch[key] = 0;
+                    return patch;
+                })());
+                return ready.then(function () {
+                    return writeJson(INC, "POST", { key: key, by: 1 });
+                });
+            });
+        });
+    }
+
+    function lookupCountry() {
+        return fetch(GEO, { cache: "no-store" }).then(function (res) {
+            if (!res.ok) return "";
+            return res.json().then(function (body) {
+                var code = body && typeof body.country === "string" ? body.country.toUpperCase() : "";
+                return /^[A-Z]{2}$/.test(code) ? code : "";
+            });
+        }).catch(function () {
+            return "";
+        });
+    }
+
+    function alreadyCounted() {
+        try {
+            if (localStorage.getItem(VISITOR_KEY) === "1") return true;
+        } catch (err) {}
+        try {
+            return sessionStorage.getItem(VISITOR_KEY) === "1";
+        } catch (err) {
+            return false;
+        }
+    }
+
+    function markCounted() {
+        try {
+            localStorage.setItem(VISITOR_KEY, "1");
+        } catch (err) {}
+        try {
+            sessionStorage.setItem(VISITOR_KEY, "1");
+        } catch (err) {}
+    }
+
+    function recordVisit() {
+        if (location.hostname !== LIVE_HOST) return Promise.resolve();
+        return ensureDoc().then(function () {
+            return bump("views");
+        }).then(function () {
+            if (alreadyCounted()) return;
+            return bump("users").then(function () {
+                markCounted();
+                return lookupCountry().then(function (code) {
+                    if (!code) return;
+                    return bump(code).catch(function () {});
+                });
+            });
+        }).catch(function () {});
+    }
+
     Promise.all([
         loadJson(HISTORY),
         loadJson(MAP).then(function (doc) {
             mapDoc = doc;
-        })
+        }),
+        readLive()
     ]).then(function (parts) {
-        render(clean(parts[0]));
+        var history = cleanHistory(parts[0]);
+        render(merge(history, cleanLive(parts[2])));
+        return recordVisit().then(readLive).then(function (live) {
+            render(merge(history, cleanLive(live)));
+        });
     }).catch(function () {
         totalEl.textContent = "Visit count unavailable.";
     });
