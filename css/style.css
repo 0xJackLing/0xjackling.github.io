@@ -299,6 +299,23 @@ body.home .left {
 	text-wrap: pretty;
 }
 
+body.home ul.pubs .left {
+	display: grid;
+	grid-template-columns: 1.7rem minmax(0, 1fr);
+	column-gap: 0.2rem;
+	align-items: baseline;
+}
+
+body.home ul.pubs .pub-no {
+	color: #5c6573;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+}
+
+body.home ul.pubs .byline {
+	padding-left: 1.9rem;
+}
+
 body.home .right {
 	font-size: 0.92rem;
 	line-height: 1.3;
